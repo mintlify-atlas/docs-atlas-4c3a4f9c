@@ -1,0 +1,143 @@
+---
+title: "Deploy to Roboflow"
+description: "Deploy fine-tuned RF-DETR models to Roboflow for cloud inference"
+---
+
+Deploy your fine-tuned RF-DETR model to Roboflow to run cloud inference and build multi-step computer vision applications.
+
+## Deploy your model
+
+<Steps>
+  <Step title="Upload your model to Roboflow">
+    Call `deploy_to_roboflow()` with your workspace ID, project ID, version number, and API key.
+
+    <Tabs>
+      <Tab title="Object detection">
+        ```python
+        from rfdetr import RFDETRNano
+
+        x = RFDETRNano(pretrain_weights="<path/to/pretrain/weights/dir>")
+        x.deploy_to_roboflow(
+            workspace="<your-workspace>",
+            project_id="<your-project-id>",
+            version=1,
+            api_key="<YOUR_API_KEY>",
+        )
+        ```
+      </Tab>
+      <Tab title="Image segmentation">
+        ```python
+        from rfdetr import RFDETRSegMedium
+
+        x = RFDETRSegMedium(pretrain_weights="<path/to/pretrain/weights/dir>")
+        x.deploy_to_roboflow(
+            workspace="<your-workspace>",
+            project_id="<your-project-id>",
+            version=1,
+            api_key="<YOUR_API_KEY>",
+        )
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+  <Step title="Run inference with Roboflow Inference">
+    Use `get_model` from the `inference` package to load your deployed model and run predictions.
+
+    <Tabs>
+      <Tab title="Object detection">
+        ```python
+        import supervision as sv
+        from inference import get_model
+        from PIL import Image
+        from io import BytesIO
+        import requests
+
+        url = "https://media.roboflow.com/dog.jpeg"
+        image = Image.open(BytesIO(requests.get(url).content))
+
+        model = get_model("rfdetr-large")  # replace with your Roboflow model ID
+
+        predictions = model.infer(image, confidence=0.5)[0]
+
+        detections = sv.Detections.from_inference(predictions)
+
+        labels = [prediction.class_name for prediction in predictions.predictions]
+
+        annotated_image = image.copy()
+        annotated_image = sv.BoxAnnotator().annotate(annotated_image, detections)
+        annotated_image = sv.LabelAnnotator().annotate(annotated_image, detections, labels)
+
+        sv.plot_image(annotated_image)
+        ```
+      </Tab>
+      <Tab title="Image segmentation">
+        ```python
+        import supervision as sv
+        from inference import get_model
+        from PIL import Image
+        from io import BytesIO
+        import requests
+
+        url = "https://media.roboflow.com/dog.jpeg"
+        image = Image.open(BytesIO(requests.get(url).content))
+
+        model = get_model("rfdetr-seg-small")  # replace with your Roboflow model ID
+
+        predictions = model.infer(image, confidence=0.5)[0]
+
+        detections = sv.Detections.from_inference(predictions)
+
+        labels = [prediction.class_name for prediction in predictions.predictions]
+
+        annotated_image = image.copy()
+        annotated_image = sv.MaskAnnotator().annotate(annotated_image, detections)
+        annotated_image = sv.LabelAnnotator().annotate(annotated_image, detections, labels)
+
+        sv.plot_image(annotated_image)
+        ```
+      </Tab>
+    </Tabs>
+
+    <Tip>
+      The first time you run your model, Inference downloads and caches the model weights locally. Subsequent runs use the cached weights and start faster.
+    </Tip>
+  </Step>
+</Steps>
+
+## deploy_to_roboflow() parameters
+
+<ParamField path="workspace" type="string" required>
+  Your Roboflow workspace ID. Find this in your workspace URL or dashboard settings.
+</ParamField>
+
+<ParamField path="project_id" type="string" required>
+  The ID of the Roboflow project to upload your model to.
+</ParamField>
+
+<ParamField path="version" type="integer" required>
+  The version number to assign to the deployed model.
+</ParamField>
+
+<ParamField path="api_key" type="string">
+  Your Roboflow API key. When omitted, the value of the `ROBOFLOW_API_KEY` environment variable is used. Raises `ValueError` if neither is set.
+</ParamField>
+
+## Finding your workspace, project ID, and API key
+
+- [How to find your workspace and project ID](https://docs.roboflow.com/developer/authentication/workspace-and-project-ids)
+- [How to find your API key](https://docs.roboflow.com/developer/authentication/find-your-roboflow-api-key)
+
+<Note>
+  After deployment, your model ID appears in the **Models** list in your Roboflow dashboard. Use this ID as the argument to `get_model()` when running inference.
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Export to ONNX" icon="file-export" href="/deploy/export-onnx">
+    Export your model to ONNX for local or edge deployment.
+  </Card>
+  <Card title="Training overview" icon="graduation-cap" href="/train/overview">
+    Learn how to fine-tune RF-DETR on your own dataset.
+  </Card>
+</CardGroup>

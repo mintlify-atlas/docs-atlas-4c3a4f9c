@@ -1,0 +1,100 @@
+---
+title: "Pretrained Models"
+description: "Overview of all available RF-DETR pretrained model sizes and their performance"
+---
+
+RF-DETR provides pretrained weights for both object detection and instance segmentation, trained on Microsoft COCO. All latency numbers were measured on an NVIDIA T4 using TensorRT, FP16, and batch size 1.
+
+## Detection models
+
+| Size | Python class | Inference alias | COCO AP<sub>50</sub> | COCO AP<sub>50:95</sub> | Latency (ms) | Params (M) | Resolution | License |
+| :--: | :----------: | :-------------- | :------------------: | :---------------------: | :----------: | :--------: | :--------: | :-----: |
+| N | `RFDETRNano` | `rfdetr-nano` | 67.6 | 48.4 | 2.3 | 30.5 | 384x384 | Apache 2.0 |
+| S | `RFDETRSmall` | `rfdetr-small` | 72.1 | 53.0 | 3.5 | 32.1 | 512x512 | Apache 2.0 |
+| M | `RFDETRMedium` | `rfdetr-medium` | 73.6 | 54.7 | 4.4 | 33.7 | 576x576 | Apache 2.0 |
+| L | `RFDETRLarge` | `rfdetr-large` | 75.1 | 56.5 | 6.8 | 33.9 | 704x704 | Apache 2.0 |
+| XL △ | `RFDETRXLarge` | `rfdetr-xlarge` | 77.4 | 58.6 | 11.5 | 126.4 | 700x700 | PML 1.0 |
+| 2XL △ | `RFDETR2XLarge` | `rfdetr-2xlarge` | 78.5 | 60.1 | 17.2 | 126.9 | 880x880 | PML 1.0 |
+
+<Note>
+  △ The XLarge and 2XLarge detection models are part of the `rfdetr_plus` extension, licensed under PML 1.0. Install with `pip install rfdetr[plus]`. These models require a Roboflow account.
+</Note>
+
+## Segmentation models
+
+| Size | Python class | Inference alias | COCO AP<sub>50</sub> | COCO AP<sub>50:95</sub> | Latency (ms) | Params (M) | Resolution | License |
+| :--: | :----------: | :-------------- | :------------------: | :---------------------: | :----------: | :--------: | :--------: | :-----: |
+| N | `RFDETRSegNano` | `rfdetr-seg-nano` | 63.0 | 40.3 | 3.4 | 33.6 | 312x312 | Apache 2.0 |
+| S | `RFDETRSegSmall` | `rfdetr-seg-small` | 66.2 | 43.1 | 4.4 | 33.7 | 384x384 | Apache 2.0 |
+| M | `RFDETRSegMedium` | `rfdetr-seg-medium` | 68.4 | 45.3 | 5.9 | 35.7 | 432x432 | Apache 2.0 |
+| L | `RFDETRSegLarge` | `rfdetr-seg-large` | 70.5 | 47.1 | 8.8 | 36.2 | 504x504 | Apache 2.0 |
+| XL | `RFDETRSegXLarge` | `rfdetr-seg-xlarge` | 72.2 | 48.8 | 13.5 | 38.1 | 624x624 | Apache 2.0 |
+| 2XL | `RFDETRSeg2XLarge` | `rfdetr-seg-2xlarge` | 73.1 | 49.9 | 21.8 | 38.6 | 768x768 | Apache 2.0 |
+
+All segmentation model sizes are licensed under Apache 2.0.
+
+## Choosing a model size
+
+The right model size depends on your latency and accuracy constraints:
+
+- **Nano / Small** — best for edge devices, real-time applications, or when GPU resources are limited. Nano runs at 2.3 ms latency with 30.5 M parameters.
+- **Medium** — a balanced starting point for most use cases. Medium achieves 54.7 AP<sub>50:95</sub> at 4.4 ms latency.
+- **Large** — higher accuracy at moderate cost. Large reaches 56.5 AP<sub>50:95</sub> at 6.8 ms.
+- **XLarge / 2XLarge** — maximum accuracy for detection tasks where latency is less critical. These models require `pip install rfdetr[plus]`.
+
+<Tip>
+  Start with `RFDETRMedium` or `RFDETRSegMedium` and adjust up or down based on your performance requirements.
+</Tip>
+
+## Load a model by class name
+
+Import the class for your chosen size and instantiate it. The pretrained COCO weights are downloaded automatically on first use.
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium()
+detections = model.predict("https://media.roboflow.com/dog.jpg", threshold=0.5)
+```
+
+To use a different size, replace the class name:
+
+```python
+from rfdetr import RFDETRNano, RFDETRSmall, RFDETRLarge
+from rfdetr import RFDETRSegNano, RFDETRSegSmall, RFDETRSegMedium, RFDETRSegLarge, RFDETRSegXLarge, RFDETRSeg2XLarge
+```
+
+## Load a custom checkpoint
+
+Use `pretrain_weights` to load a fine-tuned or custom checkpoint instead of the default COCO weights.
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium(pretrain_weights="path/to/checkpoint_best_total.pth")
+detections = model.predict("image.jpg", threshold=0.5)
+```
+
+You can also use `RFDETR.from_checkpoint()` to automatically infer the model class from the checkpoint:
+
+```python
+from rfdetr.detr import RFDETR
+
+model = RFDETR.from_checkpoint("path/to/checkpoint_best_total.pth")
+detections = model.predict("image.jpg", threshold=0.5)
+```
+
+<CardGroup cols={2}>
+  <Card title="Object detection" icon="scan" href="/run/detection">
+    Run RF-DETR detection models on images, video, and streams.
+  </Card>
+  <Card title="Instance segmentation" icon="object-intersect" href="/run/segmentation">
+    Run RF-DETR segmentation models for pixel-level masks.
+  </Card>
+  <Card title="Benchmarks" icon="chart-bar" href="/reference/benchmarks">
+    Full benchmark comparison tables across all model sizes.
+  </Card>
+  <Card title="Train a model" icon="dumbbell" href="/train/overview">
+    Fine-tune RF-DETR on your own dataset.
+  </Card>
+</CardGroup>

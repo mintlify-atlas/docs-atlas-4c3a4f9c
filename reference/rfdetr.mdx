@@ -1,0 +1,416 @@
+---
+title: "RFDETR class"
+description: "API reference for the RFDETR base class — predict, train, export, and deploy"
+---
+
+`RFDETR` is the base class for all RF-DETR model variants. You do not instantiate it directly; instead, use a concrete variant such as `RFDETRMedium` or `RFDETRSegLarge`. Every variant inherits the methods documented here.
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium()
+```
+
+See [Model Variants](/reference/model-variants) for the full list of available classes.
+
+---
+
+## `predict()`
+
+Run inference on one or more images and return bounding box (or segmentation mask) predictions.
+
+```python
+detections = model.predict("image.jpg", threshold=0.5)
+```
+
+**Batch inference:**
+
+```python
+detections_list = model.predict(["image1.jpg", "image2.jpg"], threshold=0.4)
+```
+
+**From a PIL Image or NumPy array:**
+
+```python
+from PIL import Image
+import numpy as np
+
+pil_img = Image.open("image.jpg")
+detections = model.predict(pil_img)
+
+np_img = np.array(pil_img)
+detections = model.predict(np_img)
+```
+
+### Parameters
+
+<ParamField path="images" type="str | PIL.Image.Image | np.ndarray | torch.Tensor | list" required>
+  A single image or a list of images to run inference on. Accepted types per image:
+
+  - `str` — file path or HTTP/HTTPS URL
+  - `PIL.Image.Image` — PIL image in RGB channel order
+  - `np.ndarray` — NumPy array in RGB channel order, shape `(H, W, 3)`
+  - `torch.Tensor` — pre-normalized tensor in `[0, 1]`, shape `(C, H, W)`
+
+  Pass a list to process multiple images in a single batched call.
+</ParamField>
+
+<ParamField path="threshold" type="float" default="0.5">
+  Minimum confidence score for a detection to be included in the output. Detections with a score below this value are discarded.
+</ParamField>
+
+<ParamField path="shape" type="tuple[int, int]">
+  Optional `(height, width)` tuple to override the model's default inference resolution. Both dimensions must be positive integers divisible by `patch_size × num_windows`. Defaults to `(model.resolution, model.resolution)`.
+</ParamField>
+
+<ParamField path="patch_size" type="int">
+  Backbone patch size used for shape-divisibility validation. Defaults to the value in `model_config.patch_size` (typically `14` for large models and `16` for smaller ones). When provided, must match the instantiated model's patch size exactly.
+</ParamField>
+
+### Returns
+
+<ResponseField name="detections" type="supervision.Detections | list[supervision.Detections]">
+  A single `supervision.Detections` when one image is passed, or a list when multiple images are passed.
+
+  <Expandable title="supervision.Detections fields">
+    <ResponseField name="xyxy" type="np.ndarray">
+      Bounding box coordinates as `(N, 4)` float32 array in `[x1, y1, x2, y2]` pixel format.
+    </ResponseField>
+    <ResponseField name="confidence" type="np.ndarray">
+      Per-detection confidence scores, shape `(N,)`.
+    </ResponseField>
+    <ResponseField name="class_id" type="np.ndarray">
+      Integer class IDs, shape `(N,)`. Use `model.class_names[class_id]` to resolve to labels.
+    </ResponseField>
+    <ResponseField name="mask" type="np.ndarray">
+      Binary segmentation masks of shape `(N, H, W)`. Present only for segmentation models.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## `train()`
+
+Fine-tune the model on your own dataset using the PyTorch Lightning training stack.
+
+All keyword arguments are forwarded directly to `TrainConfig`. You can pass them as plain keyword arguments — you do not need to construct a `TrainConfig` object yourself.
+
+```python
+model.train(
+    dataset_dir="dataset/",
+    epochs=50,
+    batch_size=8,
+    lr=1e-4,
+    output_dir="runs/my-experiment",
+)
+```
+
+**Resume from a checkpoint:**
+
+```python
+model.train(
+    dataset_dir="dataset/",
+    epochs=100,
+    resume="output/checkpoint_best_total.pth",
+)
+```
+
+### Parameters
+
+All parameters accepted by [`TrainConfig`](/reference/train-config) are valid here. The most commonly used ones are listed below.
+
+<ParamField path="dataset_dir" type="str" required>
+  Path to your dataset directory. Supports COCO (`_annotations.coco.json`) and YOLO (`data.yaml`) formats. See [dataset formats](/train/dataset-formats) for details.
+</ParamField>
+
+<ParamField path="epochs" type="int" default="100">
+  Number of training epochs.
+</ParamField>
+
+<ParamField path="batch_size" type='int | "auto"' default="4">
+  Per-device micro-batch size. Set to `"auto"` to let RF-DETR probe available memory and choose the largest safe value.
+</ParamField>
+
+<ParamField path="lr" type="float" default="1e-4">
+  Base learning rate for the decoder and projection heads.
+</ParamField>
+
+<ParamField path="output_dir" type="str" default='"output"'>
+  Directory where checkpoints, logs, and the exported training config are written.
+</ParamField>
+
+<ParamField path="resume" type="str">
+  Path to a checkpoint file to resume training from. When set, PTL restores optimizer state and epoch count automatically.
+</ParamField>
+
+<ParamField path="device" type="str">
+  Torch-style device string (e.g. `"cpu"`, `"cuda"`, `"cuda:1"`, `"mps"`). Mapped to the appropriate PyTorch Lightning `accelerator`. When omitted, the best available device is selected automatically.
+</ParamField>
+
+For the complete list of training parameters, see [TrainConfig](/reference/train-config).
+
+---
+
+## `export()`
+
+Export the trained model to ONNX format.
+
+```python
+model.train(dataset_dir="dataset/", epochs=50)
+model.export(output_dir="output/")
+```
+
+**Export with a dynamic batch dimension:**
+
+```python
+model.export(output_dir="output/", dynamic_batch=True)
+```
+
+### Parameters
+
+<ParamField path="output_dir" type="str" default='"output"'>
+  Directory to write the `.onnx` file to.
+</ParamField>
+
+<ParamField path="opset_version" type="int" default="17">
+  ONNX opset version to target.
+</ParamField>
+
+<ParamField path="batch_size" type="int" default="1">
+  Static batch size to bake into the ONNX graph.
+</ParamField>
+
+<ParamField path="dynamic_batch" type="boolean" default="false">
+  When `True`, exports with a dynamic batch dimension so the ONNX model accepts variable batch sizes at runtime.
+</ParamField>
+
+<ParamField path="shape" type="tuple[int, int]">
+  `(height, width)` to override the model's default export resolution. Both dimensions must be divisible by `patch_size × num_windows`.
+</ParamField>
+
+<ParamField path="backbone_only" type="boolean" default="false">
+  Export only the backbone (feature extractor), omitting the detection head.
+</ParamField>
+
+<ParamField path="verbose" type="boolean" default="true">
+  Print export progress to stdout.
+</ParamField>
+
+<Note>
+  ONNX export requires the `onnx` extras. Install with:
+  ```bash
+  pip install "rfdetr[onnx]"
+  ```
+  See the full [ONNX export guide](/deploy/export-onnx) for runtime integration examples.
+</Note>
+
+---
+
+## `deploy_to_roboflow()`
+
+Upload a trained model to Roboflow for hosted inference via the Roboflow API and Workflows.
+
+```python
+model.train(dataset_dir="dataset/", epochs=50)
+model.deploy_to_roboflow(
+    workspace="my-workspace",
+    project_id="my-project",
+    version=1,
+    api_key="YOUR_API_KEY",
+)
+```
+
+### Parameters
+
+<ParamField path="workspace" type="str" required>
+  The slug of the Roboflow workspace to deploy to.
+</ParamField>
+
+<ParamField path="project_id" type="str" required>
+  The project ID within the workspace.
+</ParamField>
+
+<ParamField path="version" type="int | str" required>
+  The project version number to deploy the model to.
+</ParamField>
+
+<ParamField path="api_key" type="str">
+  Your Roboflow API key. When omitted, the value of the `ROBOFLOW_API_KEY` environment variable is used.
+</ParamField>
+
+<Tip>
+  Set `ROBOFLOW_API_KEY` in your environment to avoid passing the key in code:
+  ```bash
+  export ROBOFLOW_API_KEY=your_key_here
+  ```
+</Tip>
+
+See the [Roboflow deployment guide](/deploy/roboflow) for a full walkthrough.
+
+---
+
+## `from_checkpoint()` class method
+
+Load a trained or fine-tuned model from a checkpoint file. The correct model subclass is inferred automatically from the `pretrain_weights` field stored in the checkpoint.
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium.from_checkpoint("output/checkpoint_best_total.pth")
+detections = model.predict("image.jpg")
+```
+
+You can also call it on the base `RFDETR` class if you do not know the variant ahead of time:
+
+```python
+from rfdetr.detr import RFDETR
+
+model = RFDETR.from_checkpoint("output/checkpoint_best_total.pth")
+```
+
+### Parameters
+
+<ParamField path="path" type="str | os.PathLike" required>
+  Path to a `.pth` checkpoint file produced by `model.train()`.
+</ParamField>
+
+<ParamField path="**kwargs" type="any">
+  Additional keyword arguments forwarded to the model constructor. Useful for overriding `num_classes` or passing `device`.
+</ParamField>
+
+### Returns
+
+<ResponseField name="model" type="RFDETR">
+  An instance of the appropriate `RFDETR` subclass loaded from the checkpoint, ready for inference or further training.
+</ResponseField>
+
+<Warning>
+  `from_checkpoint()` calls `torch.load` with `weights_only=False`, which deserialises arbitrary Python objects. Only load checkpoints from trusted sources.
+</Warning>
+
+---
+
+## `optimize_for_inference()`
+
+Optimize the model for faster inference by creating a copy of the model in eval mode with the detection head exported. Optionally compiles the model with `torch.jit.trace` for maximum speed.
+
+```python
+model = RFDETRMedium()
+model.optimize_for_inference(compile=True, batch_size=1)
+
+# Run inference as normal — the optimized model is used automatically
+detections = model.predict("image.jpg")
+```
+
+### Parameters
+
+<ParamField path="compile" type="boolean" default="true">
+  When `True`, compiles the optimized model with `torch.jit.trace` for maximum inference speed. The compiled model is fixed to a specific `batch_size` and resolution — both must match exactly when calling `predict()`.
+</ParamField>
+
+<ParamField path="batch_size" type="int" default="1">
+  Batch size to use when compiling the traced model. Only relevant when `compile=True`.
+</ParamField>
+
+<ParamField path="dtype" type="torch.dtype" default="torch.float32">
+  Floating-point precision for the optimized model.
+</ParamField>
+
+<Warning>
+  After calling `optimize_for_inference(compile=True, batch_size=N)`, you must call `predict()` with exactly `N` images. Call `model.remove_optimized_model()` to revert to the standard model.
+</Warning>
+
+---
+
+## `remove_optimized_model()`
+
+Remove a previously created optimized inference model and revert to standard inference.
+
+```python
+model.optimize_for_inference()
+# ... fast inference ...
+model.remove_optimized_model()
+# back to standard inference
+```
+
+---
+
+## `class_names` property
+
+Returns the class names associated with the loaded model.
+
+```python
+model = RFDETRMedium()
+print(model.class_names)  # ['person', 'bicycle', 'car', ...]
+```
+
+Returns the 80 COCO class names by default. When a fine-tuned checkpoint is loaded (via `pretrain_weights` or `from_checkpoint()`), returns the class names embedded in that checkpoint.
+
+---
+
+## Module-level `from_checkpoint()`
+
+A convenience wrapper that delegates to `RFDETR.from_checkpoint()`. Identical behaviour, slightly shorter import:
+
+```python
+from rfdetr import from_checkpoint
+
+model = from_checkpoint("output/checkpoint_best_total.pth")
+```
+
+---
+
+## `ModelContext`
+
+`ModelContext` is the lightweight model wrapper returned by `RFDETR.get_model()`. It holds the underlying `nn.Module`, the post-processor, the device, and the input resolution. You rarely need to interact with it directly, but it is available if you need low-level access.
+
+```python
+model = RFDETRMedium()
+ctx = model.model  # ModelContext instance
+
+print(ctx.device)      # e.g. "cuda"
+print(ctx.resolution)  # e.g. 576
+print(ctx.class_names) # list of class name strings
+```
+
+### Attributes
+
+<ResponseField name="model" type="torch.nn.Module">
+  The underlying LWDETR `nn.Module`.
+</ResponseField>
+
+<ResponseField name="postprocess" type="PostProcess">
+  Post-processing module that converts raw logits and boxes to scored detections.
+</ResponseField>
+
+<ResponseField name="device" type="torch.device">
+  Device the model lives on.
+</ResponseField>
+
+<ResponseField name="resolution" type="int">
+  Square input resolution in pixels (e.g. `576` for `RFDETRMedium`).
+</ResponseField>
+
+<ResponseField name="class_names" type="list[str] | None">
+  Class names loaded from the checkpoint. `None` when no custom names are embedded.
+</ResponseField>
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Model variants" icon="layer-group" href="/reference/model-variants">
+    All available detection and segmentation model classes with their default configs.
+  </Card>
+  <Card title="TrainConfig" icon="sliders" href="/reference/train-config">
+    Complete reference for every training parameter accepted by `model.train()`.
+  </Card>
+  <Card title="ONNX export" icon="file-export" href="/deploy/export-onnx">
+    Export your trained model to ONNX for deployment.
+  </Card>
+  <Card title="Roboflow deployment" icon="cloud-arrow-up" href="/deploy/roboflow">
+    Deploy to Roboflow for hosted inference.
+  </Card>
+</CardGroup>

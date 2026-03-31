@@ -1,0 +1,345 @@
+---
+title: "TrainConfig"
+description: "Complete reference for all RF-DETR training configuration parameters"
+---
+
+`TrainConfig` holds every hyperparameter and runtime option for an RF-DETR training run. You do not need to instantiate it directly — pass parameters as keyword arguments to `model.train()` and RF-DETR builds the config for you.
+
+```python
+model.train(
+    dataset_dir="dataset/",
+    epochs=50,
+    batch_size=8,
+    lr=1e-4,
+    output_dir="runs/experiment-1",
+)
+```
+
+If you prefer to build a config object explicitly:
+
+```python
+from rfdetr.config import TrainConfig
+
+config = TrainConfig(
+    dataset_dir="dataset/",
+    epochs=50,
+    batch_size=8,
+)
+```
+
+<Note>
+  The following fields are **deprecated** and will be removed in v1.9. They still work today but emit a `DeprecationWarning`:
+  - `group_detr` — set on `ModelConfig` instead
+  - `ia_bce_loss` — set on `ModelConfig` instead
+  - `segmentation_head` — set on `ModelConfig` instead
+  - `num_select` — set on `ModelConfig` instead
+</Note>
+
+---
+
+## Core
+
+<ParamField path="dataset_dir" type="str" required>
+  Path to the dataset directory. RF-DETR auto-detects the format:
+  - **COCO** — directory must contain `train/_annotations.coco.json`
+  - **YOLO** — directory must contain a `data.yaml` or `data.yml` file
+
+  See [dataset formats](/train/dataset-formats) for details.
+</ParamField>
+
+<ParamField path="output_dir" type="str" default='"output"'>
+  Directory where checkpoints, TensorBoard logs, and `training_config.json` are written. Created automatically if it does not exist.
+</ParamField>
+
+<ParamField path="epochs" type="int" default="100">
+  Total number of training epochs.
+</ParamField>
+
+<ParamField path="resume" type="str">
+  Path to a checkpoint file to resume training from. PyTorch Lightning restores optimizer state, epoch count, and learning rate schedule automatically.
+</ParamField>
+
+<ParamField path="dataset_file" type='"coco" | "o365" | "roboflow" | "yolo"' default='"roboflow"'>
+  Dataset loader to use. `"roboflow"` and `"coco"` both read COCO-format annotations; `"roboflow"` adds Roboflow-specific augmentation defaults. Use `"yolo"` for YOLO-format datasets.
+</ParamField>
+
+<ParamField path="seed" type="int">
+  Random seed for reproducibility. When `None` (the default), no seed is set.
+</ParamField>
+
+<ParamField path="checkpoint_interval" type="int" default="10">
+  Save a checkpoint every N epochs. Must be ≥ 1.
+</ParamField>
+
+<ParamField path="early_stopping" type="boolean" default="false">
+  Stop training when the monitored metric (mAP) stops improving.
+</ParamField>
+
+<ParamField path="early_stopping_patience" type="int" default="10">
+  Number of epochs with no improvement before training is stopped. Only used when `early_stopping=True`.
+</ParamField>
+
+<ParamField path="early_stopping_min_delta" type="float" default="0.001">
+  Minimum change in the monitored metric to qualify as an improvement.
+</ParamField>
+
+<ParamField path="early_stopping_use_ema" type="boolean" default="false">
+  Use EMA weights to evaluate the early-stopping metric.
+</ParamField>
+
+---
+
+## Batch and memory
+
+<ParamField path="batch_size" type='int | "auto"' default="4">
+  Per-device micro-batch size. Set to `"auto"` to let RF-DETR probe available GPU memory and choose the largest safe value automatically.
+</ParamField>
+
+<ParamField path="grad_accum_steps" type="int" default="4">
+  Number of micro-batches to accumulate before an optimizer step. The effective batch size per device is `batch_size × grad_accum_steps`. Must be ≥ 1.
+</ParamField>
+
+<ParamField path="auto_batch_target_effective" type="int" default="16">
+  Target per-device effective batch size when `batch_size="auto"`. RF-DETR probes memory to find the largest `batch_size` that fits and sets `grad_accum_steps` accordingly.
+</ParamField>
+
+<ParamField path="auto_batch_max_targets_per_image" type="int" default="100">
+  Worst-case target count assumed per image during the auto-batch memory probe.
+</ParamField>
+
+<ParamField path="auto_batch_ema_headroom" type="float" default="0.7">
+  When `use_ema=True`, the probed safe batch size is multiplied by this factor to leave memory headroom for the EMA copy. Must be in `(0, 1]`.
+</ParamField>
+
+<ParamField path="num_workers" type="int" default="2">
+  Number of data-loader worker processes per device.
+</ParamField>
+
+<ParamField path="pin_memory" type="boolean">
+  Pin data-loader memory for faster host-to-device transfers. When `None`, PyTorch Lightning applies its default heuristic.
+</ParamField>
+
+<ParamField path="persistent_workers" type="boolean">
+  Keep data-loader workers alive between epochs. When `None`, PyTorch Lightning applies its default.
+</ParamField>
+
+<ParamField path="prefetch_factor" type="int">
+  Number of batches to prefetch per data-loader worker. Must be ≥ 1 when set.
+</ParamField>
+
+---
+
+## Learning rate
+
+<ParamField path="lr" type="float" default="1e-4">
+  Base learning rate applied to decoder and projection head parameters.
+</ParamField>
+
+<ParamField path="lr_encoder" type="float" default="1.5e-4">
+  Learning rate for the backbone encoder.
+</ParamField>
+
+<ParamField path="lr_scheduler" type='"step" | "cosine"' default='"step"'>
+  Learning rate schedule. `"step"` drops the LR at `lr_drop` epoch; `"cosine"` decays to `lr × lr_min_factor` over the full training run.
+</ParamField>
+
+<ParamField path="lr_drop" type="int" default="100">
+  Epoch at which the step scheduler drops the learning rate. Only used when `lr_scheduler="step"`.
+</ParamField>
+
+<ParamField path="lr_min_factor" type="float" default="0.0">
+  Minimum LR as a fraction of the initial LR when using the cosine scheduler.
+</ParamField>
+
+<ParamField path="lr_vit_layer_decay" type="float" default="0.8">
+  Per-layer learning rate decay factor applied to ViT backbone layers (layer-wise LR decay).
+</ParamField>
+
+<ParamField path="lr_component_decay" type="float" default="0.7">
+  Learning rate decay factor applied across model components.
+</ParamField>
+
+<ParamField path="warmup_epochs" type="float" default="0.0">
+  Number of epochs for linear learning rate warm-up at the start of training.
+</ParamField>
+
+<ParamField path="weight_decay" type="float" default="1e-4">
+  L2 weight decay applied to all non-bias and non-norm parameters.
+</ParamField>
+
+<ParamField path="clip_max_norm" type="float" default="0.1">
+  Gradient clipping max norm. Set to `0` to disable.
+</ParamField>
+
+<ParamField path="drop_path" type="float" default="0.0">
+  Stochastic depth drop-path rate applied to transformer blocks.
+</ParamField>
+
+---
+
+## EMA
+
+<ParamField path="use_ema" type="boolean" default="true">
+  Maintain an Exponential Moving Average (EMA) of model weights. The EMA checkpoint (`checkpoint_best_ema.pth`) is typically the best checkpoint for deployment.
+</ParamField>
+
+<ParamField path="ema_decay" type="float" default="0.993">
+  EMA decay factor. Higher values give the EMA more inertia.
+</ParamField>
+
+<ParamField path="ema_tau" type="int" default="100">
+  EMA warm-up steps. The effective decay is ramped up over the first `ema_tau` updates.
+</ParamField>
+
+<ParamField path="ema_update_interval" type="int" default="1">
+  Update the EMA every N optimizer steps. Must be ≥ 1.
+</ParamField>
+
+---
+
+## Data augmentation
+
+<ParamField path="multi_scale" type="boolean" default="true">
+  Enable multi-scale training. Images are randomly resized during training to improve generalisation across object sizes.
+</ParamField>
+
+<ParamField path="expanded_scales" type="boolean" default="true">
+  Use an expanded set of resize scales during multi-scale training.
+</ParamField>
+
+<ParamField path="square_resize_div_64" type="boolean" default="true">
+  Resize images to square dimensions divisible by 64 before feeding them to the model.
+</ParamField>
+
+<ParamField path="do_random_resize_via_padding" type="boolean" default="false">
+  When enabled, random resize is implemented via padding rather than stretching.
+</ParamField>
+
+<ParamField path="aug_config" type="object">
+  Advanced augmentation configuration dictionary. See [augmentations](/train/augmentations) for the full schema.
+</ParamField>
+
+---
+
+## Logging
+
+<ParamField path="tensorboard" type="boolean" default="true">
+  Log training metrics to TensorBoard. Logs are written to `output_dir/`.
+</ParamField>
+
+<ParamField path="wandb" type="boolean" default="false">
+  Log training metrics to Weights & Biases. Requires `wandb` to be installed and authenticated.
+</ParamField>
+
+<ParamField path="mlflow" type="boolean" default="false">
+  Log training metrics to MLflow. Requires `mlflow` to be installed.
+</ParamField>
+
+<ParamField path="project" type="str">
+  Project name for W&B or MLflow runs.
+</ParamField>
+
+<ParamField path="run" type="str">
+  Run name for W&B or MLflow runs.
+</ParamField>
+
+<ParamField path="log_per_class_metrics" type="boolean" default="true">
+  Log per-class precision, recall, and AP metrics during validation.
+</ParamField>
+
+<ParamField path="progress_bar" type='"tqdm" | "rich"'>
+  Progress bar style during training. Set to `"rich"` for a richer terminal display, `"tqdm"` for a standard bar, or omit to disable. Passing `True` is treated as `"tqdm"` (legacy behaviour).
+</ParamField>
+
+See [loggers](/train/loggers) for setup guides for each logger.
+
+---
+
+## Multi-GPU
+
+<ParamField path="devices" type="int | str" default="1">
+  Number of GPUs (or a device specification string) to use for training. Maps to the PyTorch Lightning `Trainer(devices=...)` argument.
+</ParamField>
+
+<ParamField path="strategy" type="str" default='"auto"'>
+  PTL distributed training strategy. Common values: `"auto"`, `"ddp"`, `"ddp_spawn"`, `"fsdp"`, `"deepspeed"`. Invalid values surface as PyTorch Lightning errors.
+</ParamField>
+
+<ParamField path="num_nodes" type="int" default="1">
+  Number of machines for multi-node training. Maps to `Trainer(num_nodes=...)`. Leave at `1` for single-machine training.
+</ParamField>
+
+<ParamField path="accelerator" type="str" default='"auto"'>
+  PTL accelerator type. Typically set automatically from the `device` argument; override only when needed.
+</ParamField>
+
+<ParamField path="sync_bn" type="boolean" default="false">
+  Convert batch norm layers to `SyncBatchNorm` for multi-GPU training.
+</ParamField>
+
+---
+
+## Advanced
+
+<ParamField path="cls_loss_coef" type="float" default="1.0">
+  Weight applied to the classification loss component.
+</ParamField>
+
+<ParamField path="eval_interval" type="int" default="1">
+  Run validation every N epochs. Must be ≥ 1.
+</ParamField>
+
+<ParamField path="eval_max_dets" type="int" default="500">
+  Maximum number of detections per image considered during COCO evaluation.
+</ParamField>
+
+<ParamField path="compute_val_loss" type="boolean" default="true">
+  Compute and log validation loss at the end of each epoch.
+</ParamField>
+
+<ParamField path="compute_test_loss" type="boolean" default="true">
+  Compute and log test loss at the end of training.
+</ParamField>
+
+<ParamField path="run_test" type="boolean" default="false">
+  Run a full evaluation pass on the test split after training completes.
+</ParamField>
+
+<ParamField path="fp16_eval" type="boolean" default="false">
+  Use 16-bit floating point precision during validation to reduce memory usage.
+</ParamField>
+
+<ParamField path="dont_save_weights" type="boolean" default="false">
+  Skip saving checkpoint files during training. Useful for quick debugging runs.
+</ParamField>
+
+<ParamField path="class_names" type="list[str]">
+  Explicit list of class names. When set, these names are embedded in the checkpoint and used in place of names inferred from the dataset.
+</ParamField>
+
+<ParamField path="train_log_sync_dist" type="boolean" default="false">
+  Synchronise training metrics across distributed processes before logging.
+</ParamField>
+
+<ParamField path="train_log_on_step" type="boolean" default="false">
+  Log training metrics at every step in addition to epoch-level summaries.
+</ParamField>
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Training overview" icon="graduation-cap" href="/train/overview">
+    End-to-end guide to training RF-DETR on a custom dataset.
+  </Card>
+  <Card title="Training parameters guide" icon="sliders" href="/train/training-parameters">
+    Practical guidance on choosing batch size, learning rate, and schedule.
+  </Card>
+  <Card title="SegmentationTrainConfig" icon="vector-square" href="/reference/segmentation-train-config">
+    Extended config for segmentation model training.
+  </Card>
+  <Card title="Loggers" icon="chart-line" href="/train/loggers">
+    Set up TensorBoard, W&B, and MLflow logging.
+  </Card>
+</CardGroup>

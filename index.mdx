@@ -1,97 +1,91 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "RF-DETR"
+description: "Real-time object detection and instance segmentation with state-of-the-art accuracy on COCO, built on DINOv2 and designed for fine-tuning."
 ---
 
-## Setting up
+RF-DETR is a real-time transformer architecture for object detection and instance segmentation developed by Roboflow. Built on a DINOv2 vision transformer backbone, RF-DETR delivers state-of-the-art accuracy-latency trade-offs on Microsoft COCO and RF100-VL, with model sizes ranging from Nano to 2XLarge.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run your first detection or segmentation model in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="download" href="/installation">
+    Install RF-DETR via pip, uv, or from source.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Train a model" icon="graduation-cap" href="/train/overview">
+    Fine-tune RF-DETR on your custom dataset.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/reference/rfdetr">
+    Explore the full Python API surface.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What is RF-DETR?
 
-Everything you need to create world-class documentation.
+RF-DETR uses a windowed DINOv2 vision transformer backbone and a deformable DETR detection head to achieve real-time inference with leading COCO accuracy. It supports both object detection and instance segmentation through a single, consistent Python API.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Run detection" icon="magnifying-glass" href="/run/detection">
+    Run pre-trained detection models on images, video, and streams.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Run segmentation" icon="draw-polygon" href="/run/segmentation">
+    Run pre-trained segmentation models for pixel-level predictions.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Pretrained models" icon="layer-group" href="/run/pretrained-models">
+    Overview of all available model sizes and their benchmarks.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Dataset formats" icon="table" href="/train/dataset-formats">
+    Train on COCO or YOLO format datasets.
   </Card>
-</Columns>
+  <Card title="Export to ONNX" icon="file-export" href="/deploy/export-onnx">
+    Export models for deployment with ONNX Runtime or TensorRT.
+  </Card>
+  <Card title="Deploy to Roboflow" icon="cloud" href="/deploy/roboflow">
+    Deploy fine-tuned models to Roboflow cloud inference.
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Get started in 3 steps
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install RF-DETR">
+    ```bash
+    pip install rfdetr
+    ```
+  </Step>
+  <Step title="Load a model and run inference">
+    ```python
+    from rfdetr import RFDETRMedium
+
+    model = RFDETRMedium()
+    detections = model.predict("https://media.roboflow.com/dog.jpg", threshold=0.5)
+    ```
+  </Step>
+  <Step title="Fine-tune on your dataset">
+    ```python
+    from rfdetr import RFDETRMedium
+
+    model = RFDETRMedium()
+    model.train(dataset_dir="./my-dataset", epochs=50, batch_size=4)
+    ```
+  </Step>
+</Steps>
+
+## Model sizes
+
+RF-DETR provides detection and segmentation models across six sizes to match your latency and accuracy requirements.
+
+| Size | Detection class | COCO AP50:95 | Latency (ms) | License |
+|------|----------------|-------------|-------------|---------|
+| N | `RFDETRNano` | 48.4 | 2.3 | Apache 2.0 |
+| S | `RFDETRSmall` | 53.0 | 3.5 | Apache 2.0 |
+| M | `RFDETRMedium` | 54.7 | 4.4 | Apache 2.0 |
+| L | `RFDETRLarge` | 56.5 | 6.8 | Apache 2.0 |
+| XL | `RFDETRXLarge` | 58.6 | 11.5 | PML 1.0 |
+| 2XL | `RFDETR2XLarge` | 60.1 | 17.2 | PML 1.0 |
+
+<Note>
+XL and 2XL detection models require `pip install rfdetr[plus]` and are licensed under PML 1.0. All other models and code are Apache 2.0.
+</Note>
+
+See the [benchmarks page](/reference/benchmarks) for full detection and segmentation comparison tables.

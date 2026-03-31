@@ -1,0 +1,331 @@
+---
+title: "Training Parameters"
+description: "Complete reference for all RF-DETR training configuration options"
+---
+
+All parameters are passed directly to `model.train()`. They map to fields on `TrainConfig` in `rfdetr.config`.
+
+## Basic example
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium()
+
+model.train(
+    dataset_dir="path/to/dataset",
+    epochs=100,
+    batch_size=4,
+    grad_accum_steps=4,
+    lr=1e-4,
+    output_dir="output",
+)
+```
+
+## Core training
+
+<ParamField path="dataset_dir" type="string" required>
+  Path to your dataset directory. RF-DETR auto-detects whether it's in COCO or YOLO format. See [Dataset Formats](/train/dataset-formats).
+</ParamField>
+
+<ParamField path="output_dir" type="string" default="output">
+  Directory where training artifacts (checkpoints, logs) are saved.
+</ParamField>
+
+<ParamField path="epochs" type="integer" default="100">
+  Number of full passes over the training dataset.
+</ParamField>
+
+<ParamField path="resume" type="string" default="None">
+  Path to a saved checkpoint to continue training. Restores model weights, optimizer state, and scheduler state.
+</ParamField>
+
+<ParamField path="seed" type="integer" default="None">
+  Global random seed for reproducibility. `None` means no fixed seed is set.
+</ParamField>
+
+## Batch and memory
+
+<ParamField path="batch_size" type="integer | 'auto'" default="4">
+  Number of samples processed per iteration per GPU. Higher values require more GPU memory. Pass `"auto"` to let RF-DETR probe for the largest safe batch size.
+</ParamField>
+
+<ParamField path="grad_accum_steps" type="integer" default="4">
+  Accumulate gradients over this many mini-batches before an optimizer step. Use with `batch_size` to achieve a larger effective batch size without increasing memory.
+</ParamField>
+
+<Note>
+  `gradient_checkpointing` is a **model constructor parameter**, not a training parameter. Pass it when instantiating the model: `RFDETRMedium(gradient_checkpointing=True)`. See [Model Variants](/reference/model-variants) for all constructor options.
+</Note>
+
+### Understanding batch size
+
+The **effective batch size** is:
+
+```
+effective_batch_size = batch_size × grad_accum_steps × num_gpus
+```
+
+Recommended configurations targeting an effective batch size of 16:
+
+| GPU | VRAM | `batch_size` | `grad_accum_steps` |
+| --- | --- | --- | --- |
+| A100 | 40–80 GB | 16 | 1 |
+| RTX 4090 | 24 GB | 8 | 2 |
+| RTX 3090 | 24 GB | 8 | 2 |
+| T4 | 16 GB | 4 | 4 |
+| RTX 3070 | 8 GB | 2 | 8 |
+
+## Learning rate
+
+<ParamField path="lr" type="float" default="1e-4">
+  Learning rate for most parts of the model (excluding the backbone encoder).
+</ParamField>
+
+<ParamField path="lr_encoder" type="float" default="1.5e-4">
+  Learning rate specifically for the backbone encoder. Set lower than `lr` to fine-tune the encoder more conservatively.
+</ParamField>
+
+<ParamField path="lr_scheduler" type="string" default="step">
+  Learning rate scheduler type. Options: `"step"` (step decay at `lr_drop`) or `"cosine"` (cosine annealing).
+</ParamField>
+
+<ParamField path="lr_min_factor" type="float" default="0.0">
+  Floor for the cosine scheduler, expressed as a fraction of the initial LR. Ignored when using `"step"`.
+</ParamField>
+
+<ParamField path="warmup_epochs" type="float" default="0.0">
+  Number of epochs for linear learning rate warmup at the start of training.
+</ParamField>
+
+<Tip>
+  Start with the default values for fine-tuning. If the model doesn't converge, try reducing `lr` by half. For small datasets (&lt;1000 images), consider a lower `lr` (e.g., `5e-5`) to prevent overfitting.
+</Tip>
+
+## Resolution
+
+<ParamField path="resolution" type="integer">
+  Input image resolution. Higher values can improve accuracy but require more memory. **Must be divisible by 14.** Defaults to the model-specific value.
+</ParamField>
+
+Common resolution values:
+
+| Resolution | Memory usage | Use case |
+| --- | --- | --- |
+| 560 | Low | Small objects, limited GPU memory |
+| 672 | Medium | Balanced (default for many models) |
+| 784 | High | High accuracy requirements |
+| 896 | Very high | Maximum quality (requires large GPU) |
+
+## Regularization
+
+<ParamField path="weight_decay" type="float" default="1e-4">
+  L2 regularization coefficient. Helps prevent overfitting by penalizing large weights.
+</ParamField>
+
+<ParamField path="drop_path" type="float" default="0.0">
+  Stochastic depth drop-path rate applied to the backbone. Higher values add more regularization.
+</ParamField>
+
+## EMA (exponential moving average)
+
+<ParamField path="use_ema" type="boolean" default="true">
+  Enables Exponential Moving Average of weights. Produces a smoothed checkpoint that often improves final performance and generalization.
+</ParamField>
+
+<Note>
+  EMA maintains a moving average of the model weights throughout training. This smoothed version often generalizes better than the raw weights and is the default for `checkpoint_best_total.pth`.
+</Note>
+
+## Checkpoints
+
+<ParamField path="checkpoint_interval" type="integer" default="10">
+  Frequency (in epochs) at which periodic model checkpoints are saved. More frequent saves provide better coverage but consume more storage.
+</ParamField>
+
+Checkpoint files saved during training:
+
+| File | Description |
+| --- | --- |
+| `checkpoint.pth` | Most recent checkpoint (for resuming) |
+| `checkpoint_<N>.pth` | Periodic checkpoint at epoch N |
+| `checkpoint_best_ema.pth` | Best validation performance (EMA weights) |
+| `checkpoint_best_regular.pth` | Best validation performance (raw weights) |
+| `checkpoint_best_total.pth` | Final best model for inference |
+
+## Early stopping
+
+<ParamField path="early_stopping" type="boolean" default="false">
+  Enable early stopping based on validation mAP.
+</ParamField>
+
+<ParamField path="early_stopping_patience" type="integer" default="10">
+  Number of epochs without improvement before stopping training.
+</ParamField>
+
+<ParamField path="early_stopping_min_delta" type="float" default="0.001">
+  Minimum change in mAP to qualify as an improvement.
+</ParamField>
+
+<ParamField path="early_stopping_use_ema" type="boolean" default="false">
+  Whether to track improvements using EMA model metrics.
+</ParamField>
+
+Example:
+
+```python
+model.train(
+    dataset_dir="path/to/dataset",
+    epochs=200,
+    batch_size=4,
+    early_stopping=True,
+    early_stopping_patience=15,
+    early_stopping_min_delta=0.005,
+)
+```
+
+This configuration trains for up to 200 epochs and stops early if mAP doesn't improve by at least `0.005` for 15 consecutive epochs.
+
+## Logging and evaluation
+
+<ParamField path="tensorboard" type="boolean" default="true">
+  Enable TensorBoard logging. Requires `pip install "rfdetr[loggers]"`. If the package is not installed, training continues with a `UserWarning` and TensorBoard output is silently suppressed.
+</ParamField>
+
+<ParamField path="wandb" type="boolean" default="false">
+  Enable Weights & Biases logging. Requires `pip install "rfdetr[loggers]"`.
+</ParamField>
+
+<ParamField path="mlflow" type="boolean" default="false">
+  Enable MLflow logging. Requires `pip install "rfdetr[loggers]"`.
+</ParamField>
+
+<ParamField path="project" type="string" default="None">
+  Project name for W&B or MLflow logging.
+</ParamField>
+
+<ParamField path="run" type="string" default="None">
+  Run name for W&B or MLflow logging. If not specified, an auto-generated name is used.
+</ParamField>
+
+<ParamField path="eval_max_dets" type="integer" default="500">
+  Maximum number of detections per image considered during COCO evaluation. Lower values speed up evaluation.
+</ParamField>
+
+<ParamField path="eval_interval" type="integer" default="1">
+  Run COCO evaluation every N epochs. Set to a higher value to reduce evaluation overhead during long training runs.
+</ParamField>
+
+<ParamField path="log_per_class_metrics" type="boolean" default="true">
+  Log per-class AP metrics to the console and loggers. Disable to reduce log verbosity when there are many classes.
+</ParamField>
+
+<ParamField path="progress_bar" type="string | null" default="null">
+  Enable a progress bar during training. Accepts `"tqdm"`, `"rich"`, or `null` to disable. Also accepts legacy boolean values (`true` maps to `"tqdm"`).
+</ParamField>
+
+## Data loading
+
+<ParamField path="num_workers" type="integer" default="2">
+  Number of DataLoader worker processes for parallel data loading.
+</ParamField>
+
+<ParamField path="pin_memory" type="boolean" default="null">
+  Pin host memory in the DataLoader for faster GPU transfers. `None` defers to PyTorch Lightning's default.
+</ParamField>
+
+<ParamField path="persistent_workers" type="boolean" default="null">
+  Keep DataLoader worker processes alive between epochs. `None` defers to PyTorch Lightning's default.
+</ParamField>
+
+<ParamField path="prefetch_factor" type="integer" default="null">
+  Number of batches to prefetch per DataLoader worker. `None` uses PyTorch's built-in default.
+</ParamField>
+
+## Hardware and runtime
+
+<ParamField path="accelerator" type="string" default="auto">
+  PyTorch Lightning accelerator selection. `"auto"` picks GPU if available, then MPS, then CPU.
+</ParamField>
+
+<ParamField path="fp16_eval" type="boolean" default="false">
+  Run evaluation passes in FP16 precision. Reduces memory usage but may lower numerical precision.
+</ParamField>
+
+<ParamField path="compute_val_loss" type="boolean" default="true">
+  Compute and log the detection loss on the validation set each epoch.
+</ParamField>
+
+<ParamField path="compute_test_loss" type="boolean" default="true">
+  Compute and log the detection loss during the final test run.
+</ParamField>
+
+## Auto-batch configuration
+
+These parameters control the automatic batch size detection when `batch_size="auto"`:
+
+<AccordionGroup>
+  <Accordion title="Auto-batch parameters">
+    | Parameter | Default | Description |
+    | --- | --- | --- |
+    | `auto_batch_target_effective` | `16` | Per-device effective batch size target before scaling by `devices × num_nodes`. |
+    | `auto_batch_max_targets_per_image` | `100` | Worst-case number of annotations per image used when probing for a safe batch size. |
+    | `auto_batch_ema_headroom` | `0.7` | Scale the safe batch size by this factor when `use_ema=True`, since EMA uses extra memory. Must be in `(0, 1]`. |
+  </Accordion>
+</AccordionGroup>
+
+## Deprecated fields
+
+<Note>
+  The following fields exist on `TrainConfig` but are deprecated and will be removed in v1.9. Set them on `ModelConfig` instead.
+
+  - `group_detr` — query group count is an architecture decision; set on `ModelConfig`
+  - `ia_bce_loss` — loss type is tied to the architecture family; set on `ModelConfig`
+  - `segmentation_head` — architecture flag; set on `ModelConfig`
+  - `num_select` — postprocessor count is an architecture decision; set on `ModelConfig`
+</Note>
+
+## Complete reference table
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `dataset_dir` | str | Required | Path to COCO or YOLO formatted dataset. |
+| `output_dir` | str | `"output"` | Directory for checkpoints, logs, and artifacts. |
+| `epochs` | int | `100` | Number of full passes over the dataset. |
+| `batch_size` | int \| `"auto"` | `4` | Samples per iteration. Balance with `grad_accum_steps`. |
+| `grad_accum_steps` | int | `4` | Gradient accumulation steps for effective larger batch sizes. |
+| `lr` | float | `1e-4` | Learning rate for the model (excluding encoder). |
+| `lr_encoder` | float | `1.5e-4` | Learning rate for the backbone encoder. |
+| `resolution` | int | Model-specific | Input image size (must be divisible by 14). |
+| `weight_decay` | float | `1e-4` | L2 regularization coefficient. |
+| `use_ema` | bool | `True` | Enable Exponential Moving Average of weights. |
+| `gradient_checkpointing` | bool | `False` | Model constructor param — pass to `RFDETRMedium(gradient_checkpointing=True)`. |
+| `checkpoint_interval` | int | `10` | Save checkpoint every N epochs. |
+| `resume` | str | `None` | Path to checkpoint for resuming training. |
+| `tensorboard` | bool | `True` | Enable TensorBoard logging. |
+| `wandb` | bool | `False` | Enable Weights & Biases logging. |
+| `mlflow` | bool | `False` | Enable MLflow logging. |
+| `project` | str | `None` | W&B or MLflow project name. |
+| `run` | str | `None` | W&B or MLflow run name. |
+| `early_stopping` | bool | `False` | Enable early stopping. |
+| `early_stopping_patience` | int | `10` | Epochs without improvement before stopping. |
+| `early_stopping_min_delta` | float | `0.001` | Minimum mAP change to qualify as improvement. |
+| `early_stopping_use_ema` | bool | `False` | Use EMA model for early stopping metrics. |
+| `eval_max_dets` | int | `500` | Maximum detections per image for COCO evaluation. |
+| `eval_interval` | int | `1` | Run COCO evaluation every N epochs. |
+| `log_per_class_metrics` | bool | `True` | Log per-class AP metrics. |
+| `progress_bar` | str \| None | `None` | Progress bar style: `"tqdm"`, `"rich"`, or `None`. |
+| `num_workers` | int | `2` | DataLoader worker processes. |
+| `accelerator` | str | `"auto"` | PyTorch Lightning accelerator. |
+| `seed` | int | `None` | Random seed for reproducibility. |
+| `lr_scheduler` | str | `"step"` | LR scheduler type: `"step"` or `"cosine"`. |
+| `lr_min_factor` | float | `0.0` | Cosine scheduler LR floor as a fraction of initial LR. |
+| `warmup_epochs` | float | `0.0` | Linear warmup epochs at start of training. |
+| `drop_path` | float | `0.0` | Stochastic depth drop-path rate for the backbone. |
+| `compute_val_loss` | bool | `True` | Compute and log loss during validation. |
+| `compute_test_loss` | bool | `True` | Compute and log loss during the test run. |
+| `fp16_eval` | bool | `False` | Run evaluation in FP16 precision. |
+| `pin_memory` | bool | `None` | Pin DataLoader memory. |
+| `persistent_workers` | bool | `None` | Keep DataLoader workers alive between epochs. |
+| `prefetch_factor` | int | `None` | Batches prefetched per worker. |
+| `aug_config` | dict | `None` | Custom augmentation config. See [Custom Augmentations](/train/augmentations). |

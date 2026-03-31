@@ -1,0 +1,142 @@
+---
+title: "Train Models"
+description: "Fine-tune RF-DETR on your custom dataset for object detection and segmentation"
+---
+
+RF-DETR supports training both object detection and segmentation models on custom datasets. You can train using a single `train()` call or take full control with the Custom Training API built on PyTorch Lightning.
+
+## Training paths
+
+| Path | When to use |
+| --- | --- |
+| **`RFDETR.train()`** (this page) | Quickstart, fine-tuning with standard options, Colab notebooks. One call sets up and runs everything. |
+| **[Custom Training API](/train/advanced)** | Custom callbacks, alternative loggers, multi-GPU strategies, integration with external frameworks, or any other customisation of the training loop. |
+
+Both paths run the same underlying PyTorch Lightning stack. `RFDETR.train()` constructs `RFDETRModelModule`, `RFDETRDataModule`, and a `Trainer` internally.
+
+## Quick start
+
+RF-DETR supports training on datasets in **COCO** and **YOLO** formats. The format is automatically detected based on the structure of your dataset directory.
+
+<Tabs>
+  <Tab title="Object detection">
+    ```python
+    from rfdetr import RFDETRMedium
+
+    model = RFDETRMedium()
+
+    model.train(
+        dataset_dir="<DATASET_PATH>",
+        epochs=100,
+        batch_size=4,
+        grad_accum_steps=4,
+        lr=1e-4,
+        output_dir="<OUTPUT_PATH>",
+    )
+    ```
+  </Tab>
+  <Tab title="Image segmentation">
+    ```python
+    from rfdetr import RFDETRSegMedium
+
+    model = RFDETRSegMedium()
+
+    model.train(
+        dataset_dir="<DATASET_PATH>",
+        epochs=100,
+        batch_size=4,
+        grad_accum_steps=4,
+        lr=1e-4,
+        output_dir="<OUTPUT_PATH>",
+    )
+    ```
+  </Tab>
+</Tabs>
+
+## Effective batch size
+
+The **effective batch size** determines how many samples the optimizer sees per update:
+
+```
+effective_batch_size = batch_size × grad_accum_steps × num_gpus
+```
+
+Different GPUs have different VRAM capacities. Adjust `batch_size` and `grad_accum_steps` to maintain a total effective batch size of 16. For example:
+
+| GPU | VRAM | `batch_size` | `grad_accum_steps` |
+| --- | --- | --- | --- |
+| A100 | 40–80 GB | 16 | 1 |
+| RTX 4090 | 24 GB | 8 | 2 |
+| RTX 3090 | 24 GB | 8 | 2 |
+| T4 | 16 GB | 4 | 4 |
+| RTX 3070 | 8 GB | 2 | 8 |
+
+<Tip>
+  To get started quickly with a fine-tuning example, refer to the [fine-tuning Colab notebook](https://colab.research.google.com/github/roboflow-ai/notebooks/blob/main/notebooks/how-to-finetune-rf-detr-on-detection-dataset.ipynb).
+</Tip>
+
+## Result checkpoints
+
+During training, multiple model checkpoints are saved to the output directory:
+
+| File | Description |
+| --- | --- |
+| `checkpoint.pth` | Most recent checkpoint, saved at the end of the latest epoch. Use this to resume training. |
+| `checkpoint_<N>.pth` | Periodic checkpoint saved every N epochs (default is every 10). |
+| `checkpoint_best_ema.pth` | Best checkpoint based on validation score using EMA (Exponential Moving Average) weights. |
+| `checkpoint_best_regular.pth` | Best checkpoint based on validation score using raw (non-EMA) model weights. |
+| `checkpoint_best_total.pth` | Final checkpoint selected for inference. Contains only model weights and is chosen as the better of EMA and non-EMA models. |
+
+<Note>
+  **Training checkpoints** (`checkpoint.pth`, `checkpoint_<N>.pth`) include model weights, optimizer state, scheduler state, and training metadata — use these to resume training.
+
+  **Evaluation checkpoints** (`checkpoint_best_ema.pth`, `checkpoint_best_regular.pth`) store only model weights and are used to track the best-performing models.
+
+  **Stripped checkpoint** (`checkpoint_best_total.pth`) contains only the final model weights and is optimized for inference and deployment.
+</Note>
+
+## Load and run a fine-tuned model
+
+After training completes, load your checkpoint by passing its path to `pretrain_weights`:
+
+<Tabs>
+  <Tab title="Object detection">
+    ```python
+    from rfdetr import RFDETRMedium
+
+    model = RFDETRMedium(pretrain_weights="<CHECKPOINT_PATH>")
+
+    detections = model.predict("<IMAGE_PATH>")
+    ```
+  </Tab>
+  <Tab title="Image segmentation">
+    ```python
+    from rfdetr import RFDETRSegMedium
+
+    model = RFDETRSegMedium(pretrain_weights="<CHECKPOINT_PATH>")
+
+    detections = model.predict("<IMAGE_PATH>")
+    ```
+  </Tab>
+</Tabs>
+
+<Tip>
+  Use `pretrain_weights="checkpoint_best_total.pth"` when initializing a model to start fresh training from those weights. Use `resume="checkpoint.pth"` to continue training with full optimizer state.
+</Tip>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Dataset formats" icon="database" href="/train/dataset-formats">
+    Prepare your dataset in COCO or YOLO format for RF-DETR training.
+  </Card>
+  <Card title="Training parameters" icon="sliders" href="/train/training-parameters">
+    Complete reference for all RF-DETR training configuration options.
+  </Card>
+  <Card title="Advanced training" icon="microchip" href="/train/advanced">
+    Resume training, early stopping, multi-GPU, and memory optimization.
+  </Card>
+  <Card title="Training loggers" icon="chart-line" href="/train/loggers">
+    Track experiments with TensorBoard, W&B, MLflow, and ClearML.
+  </Card>
+</CardGroup>

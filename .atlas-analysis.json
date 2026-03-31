@@ -1,0 +1,108 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "RF-DETR",
+  "projectDescription": "A real-time transformer architecture for object detection and instance segmentation built on DINOv2, achieving state-of-the-art accuracy-latency trade-offs on COCO and designed for fine-tuning on custom datasets.",
+  "theme": "palm",
+  "primaryColor": "#6A2CF5",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Run Models",
+            "pages": [
+              "run/detection",
+              "run/segmentation",
+              "run/pretrained-models"
+            ]
+          },
+          {
+            "group": "Train Models",
+            "pages": [
+              "train/overview",
+              "train/dataset-formats",
+              "train/training-parameters",
+              "train/augmentations",
+              "train/advanced",
+              "train/loggers"
+            ]
+          },
+          {
+            "group": "Deploy & Export",
+            "pages": [
+              "deploy/export-onnx",
+              "deploy/roboflow"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "API Reference",
+            "pages": [
+              "reference/rfdetr",
+              "reference/model-variants",
+              "reference/train-config",
+              "reference/segmentation-train-config"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "reference/benchmarks",
+              "reference/migration"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time object detection with SOTA accuracy on COCO (AP50:95 up to 60.1)",
+    "Instance segmentation support in the same unified API",
+    "DINOv2 vision transformer backbone with windowed attention",
+    "Multiple model sizes from Nano to 2XLarge for different latency/accuracy trade-offs",
+    "Easy fine-tuning on custom datasets in COCO or YOLO format",
+    "ONNX and TensorRT export for optimized deployment",
+    "One-click deployment to Roboflow cloud inference",
+    "PyTorch Lightning training stack with multi-GPU DDP support",
+    "Experiment tracking integrations: TensorBoard, Weights & Biases, MLflow, ClearML",
+    "LoRA backbone fine-tuning for parameter-efficient training"
+  ],
+  "publicApiSurface": [
+    "RFDETRNano",
+    "RFDETRSmall",
+    "RFDETRMedium",
+    "RFDETRLarge",
+    "RFDETRXLarge (plus)",
+    "RFDETR2XLarge (plus)",
+    "RFDETRSegNano",
+    "RFDETRSegSmall",
+    "RFDETRSegMedium",
+    "RFDETRSegLarge",
+    "RFDETRSegXLarge",
+    "RFDETRSeg2XLarge",
+    "RFDETR.predict(image, threshold)",
+    "RFDETR.train(dataset_dir, epochs, batch_size, ...)",
+    "RFDETR.export(output_dir, shape, batch_size, ...)",
+    "RFDETR.deploy_to_roboflow(workspace, project_id, version, api_key)",
+    "RFDETR.from_checkpoint(path)",
+    "ModelContext",
+    "from_checkpoint(path)",
+    "TrainConfig",
+    "SegmentationTrainConfig"
+  ]
+}

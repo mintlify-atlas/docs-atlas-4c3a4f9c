@@ -1,0 +1,173 @@
+---
+title: "Model variants"
+description: "All available RF-DETR detection and segmentation model classes"
+---
+
+RF-DETR ships two families of models: **detection** models that return bounding boxes, and **segmentation** models that additionally return instance masks. Every variant inherits from the [`RFDETR`](/reference/rfdetr) base class and exposes the same `predict()`, `train()`, `export()`, and `deploy_to_roboflow()` methods.
+
+<Tabs>
+  <Tab title="Detection">
+
+    Detection models return bounding boxes and class labels via `supervision.Detections`.
+
+    | Class | Resolution | Pretrain weights | License |
+    |---|---|---|---|
+    | `RFDETRNano` | 384 | `rf-detr-nano.pth` | Apache-2.0 |
+    | `RFDETRSmall` | 512 | `rf-detr-small.pth` | Apache-2.0 |
+    | `RFDETRMedium` | 576 | `rf-detr-medium.pth` | Apache-2.0 |
+    | `RFDETRLarge` | 704 | `rf-detr-large-2026.pth` | Apache-2.0 |
+    | `RFDETRXLarge` | — | — | PML 1.0 (Plus) |
+    | `RFDETR2XLarge` | — | — | PML 1.0 (Plus) |
+
+    <Warning>
+      `RFDETRXLarge` and `RFDETR2XLarge` are **Plus models** and require the separately licensed `rfdetr_plus` package. They are subject to the [Roboflow Model License (PML 1.0)](https://roboflow.com/model-license) rather than Apache-2.0. Install the Plus package and review the license terms before use.
+    </Warning>
+
+    **RFDETRNano** — smallest model, best for edge devices and real-time applications.
+
+    ```python
+    from rfdetr import RFDETRNano
+
+    model = RFDETRNano()
+    detections = model.predict("image.jpg")
+    ```
+
+    **RFDETRSmall**
+
+    ```python
+    from rfdetr import RFDETRSmall
+
+    model = RFDETRSmall()
+    detections = model.predict("image.jpg")
+    ```
+
+    **RFDETRMedium** — recommended starting point for most use cases.
+
+    ```python
+    from rfdetr import RFDETRMedium
+
+    model = RFDETRMedium()
+    detections = model.predict("image.jpg")
+    ```
+
+    **RFDETRLarge**
+
+    ```python
+    from rfdetr import RFDETRLarge
+
+    model = RFDETRLarge()
+    detections = model.predict("image.jpg")
+    ```
+
+    **RFDETRXLarge / RFDETR2XLarge** (Plus)
+
+    ```python
+    from rfdetr import RFDETRXLarge, RFDETR2XLarge
+
+    model = RFDETRXLarge()
+    detections = model.predict("image.jpg")
+    ```
+
+  </Tab>
+  <Tab title="Segmentation">
+
+    Segmentation models extend detection by returning per-instance binary masks alongside bounding boxes.
+
+    | Class | Resolution | Pretrain weights | License |
+    |---|---|---|---|
+    | `RFDETRSegNano` | 312 | `rf-detr-seg-nano.pt` | Apache-2.0 |
+    | `RFDETRSegSmall` | 384 | `rf-detr-seg-small.pt` | Apache-2.0 |
+    | `RFDETRSegMedium` | 432 | `rf-detr-seg-medium.pt` | Apache-2.0 |
+    | `RFDETRSegLarge` | 504 | `rf-detr-seg-large.pt` | Apache-2.0 |
+    | `RFDETRSegXLarge` | 624 | `rf-detr-seg-xlarge.pt` | Apache-2.0 |
+    | `RFDETRSeg2XLarge` | 768 | `rf-detr-seg-xxlarge.pt` | Apache-2.0 |
+
+    ```python
+    from rfdetr import RFDETRSegMedium
+
+    model = RFDETRSegMedium()
+    detections = model.predict("image.jpg")
+
+    # detections.mask contains per-instance binary masks (N, H, W)
+    print(detections.mask.shape)
+    ```
+
+    Segmentation models use [`SegmentationTrainConfig`](/reference/segmentation-train-config) automatically when you call `model.train()`.
+
+  </Tab>
+</Tabs>
+
+---
+
+## Constructor parameters
+
+All variant constructors accept the same keyword arguments. These correspond to fields on the underlying `ModelConfig`.
+
+<ParamField path="pretrain_weights" type="str">
+  Path to a local `.pth` / `.pt` weights file, or the filename of a hosted weights file (e.g. `"rf-detr-medium.pth"`). When provided as a plain filename, RF-DETR downloads the weights from the Roboflow model hub automatically. Pass an absolute or relative path to load local weights.
+
+  Defaults to the variant's bundled pretrain weights (see the table above).
+</ParamField>
+
+<ParamField path="num_classes" type="int" default="90">
+  Number of output classes. Override when loading a checkpoint trained on a custom dataset with a different class count.
+</ParamField>
+
+<ParamField path="device" type="str">
+  Target device for the model. Accepts torch-style strings: `"cpu"`, `"cuda"`, `"cuda:0"`, `"mps"`. Defaults to the best available device.
+</ParamField>
+
+<ParamField path="resolution" type="int">
+  Override the default input resolution (square side length in pixels). Must be divisible by `patch_size × num_windows`. It is rarely necessary to change this; the default value for each variant is shown in the table above.
+</ParamField>
+
+<ParamField path="gradient_checkpointing" type="boolean" default="false">
+  Enable gradient checkpointing to reduce GPU memory usage during training at the cost of a small speed penalty.
+</ParamField>
+
+<ParamField path="backbone_lora" type="boolean" default="false">
+  Apply LoRA adapters to the backbone encoder. Reduces the number of trainable parameters when fine-tuning.
+</ParamField>
+
+<ParamField path="freeze_encoder" type="boolean" default="false">
+  Freeze the backbone encoder weights entirely, training only the detection head.
+</ParamField>
+
+---
+
+## Load from a custom checkpoint
+
+Use `from_checkpoint()` to load a model from a checkpoint produced by `model.train()`. The variant class is inferred automatically from the checkpoint's metadata:
+
+```python
+from rfdetr import RFDETRMedium
+
+model = RFDETRMedium.from_checkpoint("output/checkpoint_best_total.pth")
+```
+
+You can also instantiate any variant directly with a local weights path:
+
+```python
+model = RFDETRMedium(pretrain_weights="path/to/my-finetuned-weights.pth")
+```
+
+See [`RFDETR.from_checkpoint()`](/reference/rfdetr#from-checkpoint-class-method) for full documentation.
+
+---
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="RFDETR class" icon="code" href="/reference/rfdetr">
+    Full method reference for predict, train, export, and deploy.
+  </Card>
+  <Card title="Run detection" icon="magnifying-glass" href="/run/detection">
+    Guide to running inference with detection models.
+  </Card>
+  <Card title="Run segmentation" icon="vector-square" href="/run/segmentation">
+    Guide to running inference with segmentation models.
+  </Card>
+  <Card title="Pretrained models" icon="database" href="/run/pretrained-models">
+    Overview of all available pretrained weights.
+  </Card>
+</CardGroup>

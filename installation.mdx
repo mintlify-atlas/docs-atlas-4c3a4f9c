@@ -1,0 +1,128 @@
+---
+title: "Installation"
+description: "Install RF-DETR in your Python environment."
+---
+
+RF-DETR requires **Python >= 3.10**. Install it using any of the methods below.
+
+## Install RF-DETR
+
+<CodeGroup>
+
+```bash pip
+pip install rfdetr
+```
+
+```bash uv
+uv pip install rfdetr
+```
+
+```bash source
+pip install https://github.com/roboflow/rf-detr/archive/refs/heads/develop.zip
+```
+
+</CodeGroup>
+
+The source archive installs the latest development version from the `develop` branch. These changes have not been officially released and may be less stable than the published package.
+
+## Optional dependencies
+
+RF-DETR ships with a minimal set of core dependencies. Install optional extras for specific use cases.
+
+| Extra              | Install command              | What it adds                                                      |
+|--------------------|------------------------------|-------------------------------------------------------------------|
+| `train`            | `pip install rfdetr[train]`  | Training dependencies: `pytorch_lightning`, `albumentations`, `torchmetrics`, `pycocotools`, `scipy`, `roboflow`, and more. |
+| `onnx`             | `pip install rfdetr[onnx]`   | ONNX export: `onnx`, `onnxsim`, `onnx_graphsurgeon`, `onnxruntime`. |
+| `plus`             | `pip install rfdetr[plus]`   | XL and 2XL detection models (`rfdetr_plus`). Licensed under PML 1.0. |
+| `lora`             | `pip install rfdetr[lora]`   | LoRA backbone fine-tuning via `peft`.                             |
+| `loggers`          | `pip install rfdetr[loggers]`| Experiment tracking: TensorBoard, Weights & Biases, MLflow, ClearML. |
+
+You can combine extras in a single install command:
+
+```bash
+pip install "rfdetr[train,loggers]"
+```
+
+<Note>
+  The `plus` extra installs the `rfdetr_plus` package, which is required for `RFDETRXLarge` and `RFDETR2XLarge`. These models are licensed under PML 1.0, separate from the Apache 2.0 license that covers the rest of the package.
+</Note>
+
+## Development environment setup
+
+If you plan to contribute to RF-DETR or modify the codebase locally, set up a development environment using the steps below.
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone --depth 1 -b develop https://github.com/roboflow/rf-detr.git
+    cd rf-detr
+    ```
+  </Step>
+
+  <Step title="Create a virtual environment">
+    <CodeGroup>
+
+    ```bash venv
+    python3.10 -m venv venv
+    source venv/bin/activate
+    pip install --upgrade pip
+    ```
+
+    ```bash uv
+    uv python pin 3.11
+    uv sync
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Install in development mode">
+    <CodeGroup>
+
+    ```bash venv
+    pip install -e "."
+    ```
+
+    ```bash uv
+    uv pip install -e . --all-extras
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Permission denied when installing">
+    If you see a permission error during installation, install the package for your user only:
+
+    ```bash
+    pip install --user rfdetr
+    ```
+
+    Alternatively, use a virtual environment to avoid permission issues entirely.
+  </Accordion>
+
+  <Accordion title="Dependency conflicts with existing packages">
+    RF-DETR requires specific version ranges for packages like `torch`, `transformers`, and `pydantic`. If you encounter conflicts, install RF-DETR in an isolated virtual environment:
+
+    ```bash
+    python3.10 -m venv rfdetr-env
+    source rfdetr-env/bin/activate
+    pip install rfdetr
+    ```
+
+    Using `uv` also isolates dependencies automatically per project.
+  </Accordion>
+
+  <Accordion title="Python version is too old">
+    RF-DETR requires Python 3.10 or higher (tested on 3.10–3.13). Check your version with:
+
+    ```bash
+    python --version
+    ```
+
+    If you have an older version, install a newer Python release from [python.org](https://www.python.org/downloads/) or use a version manager like `pyenv`.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,73 @@
+---
+title: "Introduction"
+description: "RF-DETR is a real-time transformer-based object detection and instance segmentation model from Roboflow."
+---
+
+RF-DETR is a real-time transformer architecture for object detection and instance segmentation developed by Roboflow. Built on a DINOv2 vision transformer backbone, RF-DETR delivers state-of-the-art accuracy-latency trade-offs on Microsoft COCO and RF100-VL, with model sizes ranging from Nano to 2XLarge.
+
+<Note>
+  RF-DETR requires Python >= 3.10. Install it in a compatible environment before proceeding.
+</Note>
+
+## Key features
+
+- **State-of-the-art on COCO** — RF-DETR achieves the best accuracy–latency trade-off among real-time object detection and instance segmentation models on both COCO and RF100-VL.
+- **Multiple model sizes** — Six sizes from Nano to 2XLarge let you match your latency and accuracy requirements.
+- **Detection and segmentation** — A single, consistent API covers both object detection and instance segmentation tasks.
+- **DINOv2 backbone** — A windowed DINOv2 vision transformer backbone powers all model sizes.
+- **Fine-tuning support** — Fine-tune any model size on your own dataset in a single `model.train()` call.
+
+## Get started
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Run your first detection or segmentation model in minutes.
+  </Card>
+  <Card title="Run detection" icon="magnifying-glass" href="/run/detection">
+    Load and run pre-trained RF-DETR detection models on images and video.
+  </Card>
+  <Card title="Train a model" icon="graduation-cap" href="/train/overview">
+    Fine-tune RF-DETR on your custom dataset.
+  </Card>
+  <Card title="API reference" icon="code" href="/reference/rfdetr">
+    Explore the full Python API surface.
+  </Card>
+</CardGroup>
+
+## Model sizes
+
+RF-DETR provides detection and segmentation models across six sizes.
+
+| Size | Detection class    | COCO AP50:95 | Latency (ms) | License    |
+|------|--------------------|--------------|--------------|------------|
+| N    | `RFDETRNano`       | 48.4         | 2.3          | Apache 2.0 |
+| S    | `RFDETRSmall`      | 53.0         | 3.5          | Apache 2.0 |
+| M    | `RFDETRMedium`     | 54.7         | 4.4          | Apache 2.0 |
+| L    | `RFDETRLarge`      | 56.5         | 6.8          | Apache 2.0 |
+| XL   | `RFDETRXLarge`     | 58.6         | 11.5         | PML 1.0    |
+| 2XL  | `RFDETR2XLarge`    | 60.1         | 17.2         | PML 1.0    |
+
+All latency numbers were measured on an NVIDIA T4 using TensorRT, FP16, and batch size 1.
+
+## Research paper
+
+RF-DETR was presented at ICLR 2026. The architecture is described in the paper **RF-DETR: Neural Architecture Search for Real-Time Detection Transformers** (arXiv:2511.09554).
+
+```bibtex
+@misc{rf-detr,
+    title={RF-DETR: Neural Architecture Search for Real-Time Detection Transformers},
+    author={Isaac Robinson and Peter Robicheaux and Matvei Popov and Deva Ramanan and Neehar Peri},
+    year={2025},
+    eprint={2511.09554},
+    archivePrefix={arXiv},
+    primaryClass={cs.CV},
+    url={https://arxiv.org/abs/2511.09554},
+}
+```
+
+## Licensing
+
+Licensing is split by component:
+
+- **Apache 2.0** — The `rfdetr` package, all code, and Apache-designated model weights (Nano through Large for detection; all segmentation sizes).
+- **PML 1.0** — Plus components, including RF-DETR-XL and RF-DETR-2XL detection models. Requires `pip install rfdetr[plus]`.

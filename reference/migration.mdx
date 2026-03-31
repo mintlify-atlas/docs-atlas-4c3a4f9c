@@ -1,0 +1,201 @@
+---
+title: "Migration Guide"
+description: "Update your imports when upgrading RF-DETR to avoid deprecated module paths"
+---
+
+RF-DETR has reorganised its internal package layout. Backward-compatibility shim modules are provided so that existing code continues to work, but each shim emits a `DeprecationWarning` on import.
+
+<Warning>
+  All deprecated modules emit a `DeprecationWarning` on import and will be removed in **v1.7**. Update your imports before upgrading past that version.
+</Warning>
+
+## Module renames
+
+The table below maps every deprecated module path to its canonical replacement.
+
+| Deprecated module | Canonical replacement |
+| :---------------- | :-------------------- |
+| `rfdetr.util.coco_classes` | `rfdetr.assets.coco_classes` |
+| `rfdetr.util.misc` | `rfdetr.utilities` |
+| `rfdetr.util.logger` | `rfdetr.utilities.logger` |
+| `rfdetr.util.box_ops` | `rfdetr.utilities.box_ops` |
+| `rfdetr.util.files` | `rfdetr.utilities.files` |
+| `rfdetr.util.package` | `rfdetr.utilities.package` |
+| `rfdetr.util.get_param_dicts` | `rfdetr.training.param_groups` |
+| `rfdetr.util.drop_scheduler` | `rfdetr.training.drop_schedule` |
+| `rfdetr.util.visualize` | `rfdetr.visualize.data` |
+| `rfdetr.deploy` | `rfdetr.export` |
+| `rfdetr.models.segmentation_head` | `rfdetr.models.heads.segmentation` |
+
+## Migration examples
+
+<AccordionGroup>
+  <Accordion title="rfdetr.util.coco_classes → rfdetr.assets.coco_classes">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.coco_classes import COCO_CLASSES
+```
+
+```python after.py
+# After
+from rfdetr.assets.coco_classes import COCO_CLASSES
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.misc → rfdetr.utilities">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.misc import get_rank, get_world_size, is_main_process, save_on_master
+```
+
+```python after.py
+# After
+from rfdetr.utilities.distributed import get_rank, get_world_size, is_main_process, save_on_master
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.logger → rfdetr.utilities.logger">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.logger import get_logger
+```
+
+```python after.py
+# After
+from rfdetr.utilities.logger import get_logger
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.box_ops → rfdetr.utilities.box_ops">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.box_ops import box_cxcywh_to_xyxy, generalized_box_iou
+```
+
+```python after.py
+# After
+from rfdetr.utilities.box_ops import box_cxcywh_to_xyxy, generalized_box_iou
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.get_param_dicts → rfdetr.training.param_groups">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.get_param_dicts import get_param_dict
+```
+
+```python after.py
+# After
+from rfdetr.training.param_groups import get_param_dict
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.drop_scheduler → rfdetr.training.drop_schedule">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.drop_scheduler import drop_scheduler
+```
+
+```python after.py
+# After
+from rfdetr.training.drop_schedule import drop_scheduler
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.util.visualize → rfdetr.visualize.data">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.util.visualize import save_gt_predictions_visualization
+```
+
+```python after.py
+# After
+from rfdetr.visualize.data import save_gt_predictions_visualization
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.deploy → rfdetr.export">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.deploy import export_onnx
+```
+
+```python after.py
+# After
+from rfdetr.export import export_onnx
+```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="rfdetr.models.segmentation_head → rfdetr.models.heads.segmentation">
+    <CodeGroup>
+
+```python before.py
+# Before (deprecated)
+from rfdetr.models.segmentation_head import SegmentationHead
+```
+
+```python after.py
+# After
+from rfdetr.models.heads.segmentation import SegmentationHead
+```
+
+    </CodeGroup>
+  </Accordion>
+</AccordionGroup>
+
+## TrainConfig deprecated fields
+
+The following fields on `TrainConfig` are deprecated as of the current release. Each field now belongs on `ModelConfig` — setting it on `TrainConfig` emits a `DeprecationWarning`.
+
+<Warning>
+  These fields will be **removed in v1.9** after a full release cycle. Move them to `ModelConfig` before upgrading.
+</Warning>
+
+| Deprecated field | Reason | Use instead |
+| :--------------- | :----- | :---------- |
+| `TrainConfig.group_detr` | Architecture decision | Set on `ModelConfig` |
+| `TrainConfig.ia_bce_loss` | Loss type tied to architecture family | Set on `ModelConfig` |
+| `TrainConfig.segmentation_head` | Architecture flag | Set on `ModelConfig` |
+| `TrainConfig.num_select` | Postprocessor count is an architecture decision | Set on `ModelConfig`; `SegmentationTrainConfig` users should remove the override entirely |
+
+## Version history
+
+| Version | Date | Notable changes |
+| :------ | :--- | :-------------- |
+| 1.6.1 | 2026-03-25 | `RFDETR.export(simplify=..., force=...)` deprecated (no-op, removed in v1.8); PTL checkpoint fixes |
+| 1.6.0 | 2026-03-20 | `rfdetr.deploy.*` and `rfdetr.util.*` deprecated with redirects; PyTorch Lightning training; multi-GPU DDP; `rfdetr[metrics]` → `rfdetr[loggers]` rename |
+| 1.5.2 | 2026-03-04 | Peak GPU memory in progress bars; segmentation evaluation metric fixes |
+| 1.5.1 | 2026-02-27 | Nested Albumentations container support; torchvision-native transform pipeline |
+| 1.5.0 | 2026-02-23 | Custom training augmentations via `aug_config`; ClearML and MLflow loggers; live training progress bar |
